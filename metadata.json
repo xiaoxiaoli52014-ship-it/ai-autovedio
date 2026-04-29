@@ -1,0 +1,6 @@
+{
+  "name": "1.0：AI Video Workflow Creator",
+  "description": "An automated workflow application that uses Gemini AI to turn text scripts into complete video commercials with voiceovers using Veo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

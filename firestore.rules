@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { 
+      allow read, write: if false; 
+    }
+
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['userId', 'scriptText', 'status', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() > 0 &&
+             data.scriptText is string && data.scriptText.size() <= 100000 &&
+             data.status is string && data.status.size() <= 50 &&
+             (!data.keys().hasAny(['title']) || (data.title is string && data.title.size() <= 1000)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidScene(data) {
+      return data.keys().hasAll(['projectId', 'userId', 'index', 'voiceover', 'visualPrompt', 'duration', 'status', 'createdAt', 'updatedAt']) &&
+             data.projectId is string && data.projectId.size() > 0 &&
+             data.userId is string && data.userId.size() > 0 &&
+             data.index is number &&
+             data.voiceover is string && data.voiceover.size() <= 10000 &&
+             data.visualPrompt is string && data.visualPrompt.size() <= 10000 &&
+             data.duration is number &&
+             data.status is string && data.status.size() <= 50 &&
+             (!data.keys().hasAny(['audioUrl']) || (data.audioUrl is string && data.audioUrl.size() <= 3000000)) &&
+             (!data.keys().hasAny(['videoUrl']) || (data.videoUrl is string && data.videoUrl.size() <= 3000000)) &&
+             (!data.keys().hasAny(['imageUrl']) || (data.imageUrl is string && data.imageUrl.size() <= 3000000)) &&
+             (!data.keys().hasAny(['error']) || (data.error is string && data.error.size() <= 10000)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isOwner(existing().userId) && isValidId(projectId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && 
+                    isValidId(projectId) && 
+                    isValidProject(incoming()) && 
+                    incoming().userId == request.auth.uid &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+      allow update: if isOwner(existing().userId) && 
+                    isValidId(projectId) && 
+                    isValidProject(incoming()) && 
+                    incoming().userId == existing().userId &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['scriptText', 'status', 'title', 'updatedAt']);
+      allow delete: if isOwner(existing().userId) && isValidId(projectId);
+
+      match /scenes/{sceneId} {
+        allow get: if isOwner(existing().userId) && isValidId(projectId) && isValidId(sceneId);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isSignedIn() && 
+                      isValidId(projectId) && 
+                      isValidId(sceneId) &&
+                      isValidScene(incoming()) && 
+                      incoming().userId == request.auth.uid &&
+                      incoming().projectId == projectId &&
+                      incoming().createdAt == request.time &&
+                      incoming().updatedAt == request.time &&
+                      get(/databases/$(database)/documents/projects/$(projectId)).data.userId == request.auth.uid;
+        allow update: if isOwner(existing().userId) && 
+                      isValidId(projectId) && 
+                      isValidId(sceneId) &&
+                      isValidScene(incoming()) && 
+                      incoming().userId == existing().userId &&
+                      incoming().projectId == existing().projectId &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().updatedAt == request.time &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['voiceover', 'visualPrompt', 'duration', 'status', 'audioUrl', 'videoUrl', 'imageUrl', 'error', 'updatedAt']);
+        allow delete: if isOwner(existing().userId) && isValidId(projectId) && isValidId(sceneId);
+      }
+    }
+  }
+}

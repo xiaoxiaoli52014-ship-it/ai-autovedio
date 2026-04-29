@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "project": {
+      "title": "Video Project",
+      "description": "A workflow project containing script and scenes",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "userId": { "type": "string" },
+        "scriptText": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "number", "description": "Timestamp" },
+        "updatedAt": { "type": "number", "description": "Timestamp" }
+      },
+      "required": ["userId", "scriptText", "status", "createdAt", "updatedAt"]
+    },
+    "scene": {
+      "title": "Scene",
+      "description": "A scene within a project",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "userId": { "type": "string" },
+        "index": { "type": "number" },
+        "voiceover": { "type": "string" },
+        "visualPrompt": { "type": "string" },
+        "duration": { "type": "number", "description": "Duration in seconds" },
+        "status": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "error": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["projectId", "userId", "index", "voiceover", "visualPrompt", "duration", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/project" },
+      "description": "Video projects"
+    },
+    "/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/scene" },
+      "description": "Scenes inside a video project"
+    }
+  }
+}
